@@ -9,10 +9,11 @@ use std::{borrow::Cow, path::PathBuf, sync::Arc};
 #[non_exhaustive]
 #[derive(Debug)]
 pub struct Format {
+    pub epub: Option<Epub>,
     pub pages: Vec<FormatPage>,
+    pub toc: Option<String>,
     pub source_folder: Option<String>,
     pub epub_path: Option<PathBuf>,
-    pub epub: Option<Epub>,
     pub cover: Option<Arc<Image>>,
     pub metadata: EpubMetadata,
     pub inputs: EpubMetadataInput,
@@ -22,11 +23,12 @@ impl Format {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let inputs = EpubMetadataInput::new(window, cx);
         Self {
-            pages: Vec::new(),
-            source_folder: None,
-            epub_path: None,
             epub: None,
             cover: None,
+            epub_path: None,
+            source_folder: None,
+            pages: Vec::new(),
+            toc: None,
             metadata: EpubMetadata::default(),
             inputs,
         }

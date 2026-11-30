@@ -1,6 +1,6 @@
 use crate::screen::translation::Translation;
 use gpui_kit::{
-    Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled, Window,
+    Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Window,
     base::{h_flex, v_flex},
 };
 

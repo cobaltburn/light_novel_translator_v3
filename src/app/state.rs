@@ -8,10 +8,10 @@ use gpui_kit::{AppContext, Context, Entity, ScrollHandle, Window};
 pub struct Translator {
     pub screen: Screen,
     pub active_tab: usize,
-    pub tab_scroll_handle: ScrollHandle,
-    pub translations: Vec<Entity<Translation>>,
-    pub glossary: Entity<Glossary>,
     pub format: Entity<Format>,
+    pub glossary: Entity<Glossary>,
+    pub translations: Vec<Entity<Translation>>,
+    pub tab_scroll_handle: ScrollHandle,
 }
 
 impl Translator {

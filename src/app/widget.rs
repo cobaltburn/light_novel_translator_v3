@@ -3,7 +3,7 @@ use crate::{
     widget::{AddButton, CloseButton},
 };
 use gpui_kit::{
-    App, Context, Hsla, IntoElement, ParentElement, Styled as _,
+    App, Context, Hsla, IntoElement, ParentElement as _, Styled as _,
     component::{
         Icon, IconName,
         tab::{Tab, TabBar},

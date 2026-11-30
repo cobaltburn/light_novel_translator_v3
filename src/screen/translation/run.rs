@@ -60,7 +60,6 @@ impl Translation {
     /// page itself, cleared for the new translation.
     fn prepare_page(&mut self, page: usize, cx: &mut Context<Self>) -> Result<TranslationRun> {
         let model = self.server.check_ready(cx)?;
-        // Only a page that directly follows the history's can continue it.
         let carried = self
             .history
             .take()

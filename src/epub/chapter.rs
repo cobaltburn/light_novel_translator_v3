@@ -83,7 +83,7 @@ pub fn extract_head(html: &str) -> Result<Cow<'_, str>> {
             Event::Start(tag) if tag.name().as_ref() == HEAD_TAG => {
                 return Ok(reader.read_text(tag.name())?.html_content());
             }
-            Event::Eof => return Err(Error::BuildError("No head tag found")),
+            Event::Eof => return Err(Error::BuildError("No head tag found".to_string())),
             _ => (),
         }
     }

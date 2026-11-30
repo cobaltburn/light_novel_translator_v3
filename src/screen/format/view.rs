@@ -1,6 +1,6 @@
 use crate::screen::format::Format;
 use gpui_kit::{
-    Context, IntoElement, ParentElement, Render, Styled, Window,
+    Context, IntoElement, ParentElement as _, Render, Styled as _, Window,
     base::{h_flex, v_flex},
 };
 

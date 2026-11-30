@@ -7,7 +7,6 @@ use crate::{
         stylesheet::DEFAULT_STYLESHEET,
     },
     error::{Error, Result},
-    page::TOC_PAGE_PREFIX,
 };
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use rbook::{
@@ -49,16 +48,25 @@ pub struct DocBuilder {
     pub builder: Epub,
     pub name: String,
     pub pages: Vec<FormatPage>,
+    /// The translated toc page, whose links give the translated chapter titles.
+    pub toc: Option<String>,
     pub metadata: EpubMetadata,
 }
 
 impl DocBuilder {
-    pub fn new(epub: Epub, name: String, pages: Vec<FormatPage>, metadata: EpubMetadata) -> Self {
+    pub fn new(
+        epub: Epub,
+        name: String,
+        pages: Vec<FormatPage>,
+        toc: Option<String>,
+        metadata: EpubMetadata,
+    ) -> Self {
         DocBuilder {
             epub,
             name,
             metadata,
             pages,
+            toc,
             builder: Epub::new(),
         }
     }
@@ -180,7 +188,7 @@ impl DocBuilder {
             let file_name = file
                 .href
                 .file_name()
-                .ok_or(Error::BuildError("Invalid file name found"))?
+                .ok_or(Error::BuildError("Invalid file name found".to_string()))?
                 .to_string_lossy();
 
             let html = match pages.get(md_name) {
@@ -246,10 +254,12 @@ impl DocBuilder {
             .collect()
     }
 
-    pub fn chapters(&mut self) -> HashMap<String, Vec<TocLink>> {
-        let toc_links = self.get_toc_links().unwrap_or_default();
+    pub fn chapters(&self) -> HashMap<String, Vec<TocLink>> {
         let mut links = self.links();
-        links.extend(toc_links);
+        // The toc's titles take precedence over links found in the pages
+        if let Some(toc) = &self.toc {
+            links.extend(parse_links(toc));
+        }
         let mut chapters: HashMap<_, Vec<_>> = HashMap::new();
         let Some(pages) = self.epub.toc().contents() else {
             return chapters;
@@ -279,15 +289,6 @@ impl DocBuilder {
             links.extend(parse_links(content));
         }
         links
-    }
-
-    pub fn get_toc_links(&mut self) -> Option<HashMap<String, String>> {
-        let i = self
-            .pages
-            .iter()
-            .position(|p| p.path.file_prefix().is_some_and(|p| p == TOC_PAGE_PREFIX))?;
-
-        Some(parse_links(&self.pages.remove(i).content))
     }
 
     pub fn toc_ids(&self) -> Vec<String> {
@@ -346,7 +347,7 @@ fn link_files<'a>(
 fn to_text_path(path: &Path) -> Result<PathBuf> {
     let file_name = path
         .file_name()
-        .ok_or(Error::BuildError("Invalid file name found"))?;
+        .ok_or(Error::BuildError("Invalid file name found".to_string()))?;
     Ok(PathBuf::from("Text").join(file_name))
 }
 

@@ -25,6 +25,8 @@ impl Translator {
             tab
         });
         self.translations.push(tab);
+        self.active_tab = self.translations.len() - 1;
+        self.tab_scroll_handle.scroll_to_item(self.active_tab);
         cx.notify();
     }
 

@@ -1,4 +1,5 @@
-use gpui_kit::{App, AsyncWindowContext, PromptLevel, Task, Window};
+use crate::dialogs::error_dialog;
+use gpui_kit::{App, AsyncWindowContext, Task, Window};
 use quick_xml::events::attributes::AttrError;
 use std::path::PathBuf;
 use thiserror::Error;
@@ -12,7 +13,7 @@ pub enum Error {
     ServerError(&'static str),
 
     #[error("BuildError: {0}")]
-    BuildError(&'static str),
+    BuildError(String),
 
     #[error("Error: {0}")]
     Error(&'static str),
@@ -106,14 +107,10 @@ fn save_failures(failures: &[(PathBuf, std::io::Error)]) -> String {
 }
 
 impl Error {
-    pub async fn display_error(self, title: &'static str, cx: &mut AsyncWindowContext) {
-        log::error!("{self:#}");
-        let detail = format!("{self:#}");
-        if let Ok(answer) = cx.update(|window, cx| {
-            window.prompt(PromptLevel::Critical, title, Some(&detail), &["OK"], cx)
-        }) {
-            answer.await.ok();
-        }
+    pub fn display_error(self, title: &'static str, cx: &mut AsyncWindowContext) {
+        log::error!("{title}: {self:#}");
+        cx.spawn(async move |_| error_dialog(title, format!("{self:#}")).await)
+            .detach();
     }
 
     /// Shows the error in a dialog of its own, so it outlives the task reporting it.
@@ -132,7 +129,7 @@ impl<T: 'static> TaskExt for Task<Result<T>> {
         window
             .spawn(cx, async move |cx| {
                 if let Err(error) = self.await {
-                    error.display_error(title, cx).await;
+                    error.display_error(title, cx);
                 }
             })
             .detach();

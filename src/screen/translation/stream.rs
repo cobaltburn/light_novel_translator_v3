@@ -28,7 +28,7 @@ pub(super) async fn translate_parts(
     if let Some(history) = &history
         && let Err(error) = seed_history(history, seed).await
     {
-        error.display_error("Failed to seed history", cx).await;
+        error.display_error("Failed to seed history", cx);
     }
 
     for (part, japanese) in parts {
@@ -38,7 +38,7 @@ pub(super) async fn translate_parts(
         if let Some(history) = &history
             && let Err(error) = compact_history(history).await
         {
-            error.display_error("Failed to compact history", cx).await;
+            error.display_error("Failed to compact history", cx);
         }
         let result = translate_part(this, &agent, &japanese, page, part, cx).await;
         this.update(cx, |this, cx| this.clean_section(page, part, cx))?;
@@ -66,7 +66,7 @@ async fn translate_part(
             }
             Ok(Reply::Truncated) => log::warn!("Page {page} part {} was cut off", part + 1),
             Err(error) if is_response_report(&error) => {
-                error.display_error("Translation error", cx).await
+                error.display_error("Translation error", cx)
             }
             Err(error) => return Err(error),
         }

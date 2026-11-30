@@ -3,10 +3,10 @@ use crate::{
     widget::{LabelButton, PrimaryBorder as _, primary_button},
 };
 use gpui_kit::{
-    Context, Entity, ExternalPaths, InteractiveElement as _, IntoElement, ObjectFit, ParentElement,
-    Styled, StyledImage,
-    base::{Disableable, h_flex, input::InputState, v_flex},
-    component::{ActiveTheme as _, input::Input, label::Label, scroll::ScrollableElement},
+    Context, Entity, ExternalPaths, InteractiveElement as _, IntoElement, ObjectFit,
+    ParentElement as _, Styled as _, StyledImage as _,
+    base::{Disableable as _, h_flex, input::InputState, v_flex},
+    component::{ActiveTheme as _, input::Input, label::Label, scroll::ScrollableElement as _},
     div, img, text,
 };
 

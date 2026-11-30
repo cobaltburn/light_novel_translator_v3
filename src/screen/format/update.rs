@@ -2,6 +2,7 @@ use crate::{
     dialogs::{save_epub, select_epub, select_translated_folder},
     epub::{DocBuilder, FormatPage},
     error::{Error, Result, TaskExt as _},
+    page::TOC_PAGE_PREFIX,
     screen::format::Format,
 };
 use gpui_kit::{AppContext as _, ClickEvent, Context, ExternalPaths, Image, ImageFormat, Window};
@@ -11,6 +12,7 @@ use smol::{
     stream::StreamExt,
 };
 use std::{
+    collections::HashSet,
     io::Cursor,
     mem,
     path::{Path, PathBuf},
@@ -163,7 +165,12 @@ impl Format {
     }
 
     fn set_pages(&mut self, source_folder: impl Into<String>, pages: Vec<(PathBuf, String)>) {
-        self.pages = pages.into_iter().map(FormatPage::from).collect();
+        let (toc, pages): (Vec<_>, Vec<_>) = pages
+            .into_iter()
+            .map(FormatPage::from)
+            .partition(|p| p.file_stem().is_some_and(|s| s == TOC_PAGE_PREFIX));
+        self.toc = toc.into_iter().next().map(|p| p.content);
+        self.pages = pages;
         self.source_folder = Some(source_folder.into());
     }
 
@@ -184,8 +191,13 @@ impl Format {
     }
 
     pub fn get_build_content(&mut self) -> Result<DocBuilder> {
-        let epub = mem::take(&mut self.epub).ok_or(Error::BuildError("Epub not found"))?;
+        self.validate_epub()?;
+        let epub = self
+            .epub
+            .take()
+            .ok_or(Error::BuildError("Epub not found".to_string()))?;
         let pages = mem::take(&mut self.pages);
+        let toc = self.toc.take();
         let name = self
             .epub_path
             .take()
@@ -196,7 +208,39 @@ impl Format {
         self.source_folder = None;
         self.cover = None;
 
-        Ok(DocBuilder::new(epub, name, pages, metadata))
+        Ok(DocBuilder::new(epub, name, pages, toc, metadata))
+    }
+
+    /// Checks that every translated page has a matching file (by stem) in the epub manifest.
+    pub fn validate_epub(&self) -> Result<()> {
+        let Some(epub) = &self.epub else {
+            return Ok(());
+        };
+
+        let manifest_stems: HashSet<String> = epub
+            .manifest()
+            .into_iter()
+            .filter_map(|entry| {
+                let name = entry.href().name().decode();
+                Some(Path::new(name.as_ref()).file_stem()?.to_str()?.to_owned())
+            })
+            .collect();
+
+        let missing: Vec<_> = self
+            .pages
+            .iter()
+            .filter_map(FormatPage::file_stem)
+            .filter(|stem| !manifest_stems.contains(stem.as_ref()))
+            .collect();
+
+        if missing.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::BuildError(format!(
+                "Invalid translation files found: {}",
+                missing.join(", ")
+            )))
+        }
     }
 }
 

@@ -18,12 +18,10 @@ pub trait ServerUpdate: Sized + 'static {
         self.server_mut().set_method(index);
     }
 
-    /// Access to the live settings so input subscriptions can write back into them.
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.server_mut().settings
     }
 
-    /// Connects to the server and loads its models.
     fn connect(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |this, cx| {
             let client = Client::ollama();
@@ -63,7 +61,6 @@ pub trait ServerUpdate: Sized + 'static {
 impl Server {
     pub fn set_models<T>(&mut self, models: Vec<String>, window: &mut Window, cx: &mut Context<T>) {
         self.models.update(cx, |this, cx| {
-            // `set_items` keeps the selected model if the new list still has it.
             this.set_items(models.clone(), window, cx);
             if this.selected_value().is_none() {
                 this.set_selected_index(Some(IndexPath::new(0)), window, cx);
