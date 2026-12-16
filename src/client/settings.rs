@@ -43,9 +43,9 @@ impl Settings {
 #[derive(Default, Debug, Clone, Copy, Eq, PartialEq)]
 pub enum Think {
     #[default]
-    High,
-    Medium,
     Low,
+    Medium,
+    High,
     None,
 }
 

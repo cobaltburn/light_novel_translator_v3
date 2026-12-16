@@ -34,6 +34,7 @@ pub enum Translate {
     Part { page: usize, part: usize },
     Errors,
     PageErrors(usize),
+    Empty,
 }
 
 impl Translation {
@@ -84,8 +85,11 @@ impl Translation {
             Translate::All(page) => Job::run_from(page, self.pages.len()).collect(),
             Translate::Page(page) => vec![Job::Page(page)],
             Translate::Part { page, part } => vec![Job::Part { page, part }],
-            Translate::Errors => self.error_jobs(),
-            Translate::PageErrors(page) => self.pages(page).map_or_default(|p| p.error_jobs(page)),
+            Translate::Errors => self.error_jobs().collect(),
+            Translate::PageErrors(page) => self
+                .pages(page)
+                .map_or_default(|p| p.error_jobs(page).collect()),
+            Translate::Empty => self.empty_jobs().collect(),
         };
         self.start(jobs, window, cx);
     }

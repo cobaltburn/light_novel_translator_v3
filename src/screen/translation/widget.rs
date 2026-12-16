@@ -1,5 +1,4 @@
 use crate::{
-    page::Page,
     screen::{ScrollTo, SetDisplay, Translate, Translation},
     widget::{
         LabelButton, PrimaryBorder as _, action_menu, entry_sidebar, numbered_items,
@@ -64,7 +63,8 @@ impl Translation {
     }
 
     /// Translates from the current page, with a menu for retrying every failed
-    /// section of the book. While running, it cancels the run instead.
+    /// section of the book or translating every empty one. While running, it
+    /// cancels the run instead.
     pub fn translate_button(&self, cx: &mut Context<Self>) -> AnyElement {
         if self.is_running() {
             return primary_button("cancel-button", "cancel")
@@ -75,7 +75,8 @@ impl Translation {
                 .into_any_element();
         }
         let focus_handle = self.focus_handle.clone();
-        let errors = self.error_jobs().len();
+        let errors = self.error_jobs().count();
+        let empty: usize = self.pages.iter().map(|p| p.empty_indexes().count()).sum();
         DropdownButton::new("translate-dropdown")
             .primary()
             .outline()
@@ -85,11 +86,17 @@ impl Translation {
                     .on_click(cx.listener(Self::translate)),
             )
             .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, _| {
-                action_menu(menu, focus_handle.clone()).menu_with_disabled(
-                    format!("retry all errors ({errors})"),
-                    Box::new(Translate::Errors),
-                    errors == 0,
-                )
+                action_menu(menu, focus_handle.clone())
+                    .menu_with_disabled(
+                        format!("retry all errors ({errors})"),
+                        Box::new(Translate::Errors),
+                        errors == 0,
+                    )
+                    .menu_with_disabled(
+                        format!("empty ({empty})"),
+                        Box::new(Translate::Empty),
+                        empty == 0,
+                    )
             })
             .into_any_element()
     }
@@ -116,26 +123,29 @@ impl Translation {
                 style.border_color(theme.accent).bg(theme.drop_target)
             })
             .on_drop(cx.listener(Self::on_drop_epub))
-            .children(self.current_page().map(|page| self.page_text(page, cx)))
+            .children(self.current_page_text(cx))
             .context_menu(self.text_menu())
     }
 
-    /// The scrolling text of `page`, with its error cards floating over it.
-    fn page_text(&self, page: &Page, cx: &Context<Self>) -> impl IntoElement {
-        div()
-            .relative()
+    /// The scrolling text of the current page, with its error cards floating over it.
+    fn current_page_text(&self, cx: &Context<Self>) -> Option<impl IntoElement> {
+        let page = self.current_page()?;
+        let running = self.is_running();
+        let text = div()
+            .id("text-scroll")
             .size_full()
-            .child(
-                div()
-                    .id("text-scroll")
-                    .size_full()
-                    .paddings(px(5.0))
-                    .overflow_y_scroll()
-                    .track_scroll(&self.scroll_handle)
-                    .children(page.text(self.display, self.current_page, self.is_running(), cx)),
-            )
-            .vertical_scrollbar(&self.scroll_handle)
-            .children(page.error_cards(self.current_page, self.is_running(), cx))
+            .paddings(px(5.0))
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll_handle)
+            .children(page.text(self.display, self.current_page, running, cx));
+        Some(
+            div()
+                .relative()
+                .size_full()
+                .child(text)
+                .vertical_scrollbar(&self.scroll_handle)
+                .children(page.error_cards(self.current_page, running, cx)),
+        )
     }
 
     /// The text box's context menu: how to display the text, and where to scroll.

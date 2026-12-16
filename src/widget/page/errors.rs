@@ -30,19 +30,14 @@ impl Page {
             return None;
         }
         let on_click = |part| start_section_listener(cx, page, part);
-        let empty_buttons = self
-            .sections
-            .iter()
-            .enumerate()
-            .filter_map(|(i, s)| s.content.is_empty().then_some(i))
-            .map(|i| {
-                card_button(
-                    format!("empty-button-{i}"),
-                    format!("Empty Section: {:2}", i + 1),
-                    running,
-                )
-                .on_click(on_click(i))
-            });
+        let empty_buttons = self.empty_indexes().map(|i| {
+            card_button(
+                format!("empty-button-{i}"),
+                format!("Empty Section: {:2}", i + 1),
+                running,
+            )
+            .on_click(on_click(i))
+        });
 
         let error_buttons = self.errors.iter().enumerate().map(|(id, e)| {
             card_button(format!("error-button-{id}"), error_label(e), running)

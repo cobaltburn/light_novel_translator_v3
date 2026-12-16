@@ -60,10 +60,27 @@ impl Page {
         indexes
     }
 
-    pub fn error_jobs(&self, page: usize) -> Vec<Job> {
+    pub fn empty_indexes(&self) -> impl Iterator<Item = usize> {
+        self.sections
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| s.content.is_empty().then_some(i))
+    }
+
+    pub fn error_jobs(&self, page: usize) -> impl Iterator<Item = Job> {
         self.error_indexes()
             .into_iter()
             .map(move |part| Job::Part { page, part })
+    }
+
+    /// The whole page if none of it is translated, so its run carries the
+    /// history on to the next page; otherwise just the gaps.
+    pub fn empty_jobs(&self, page: usize) -> Vec<Job> {
+        if self.sections.iter().all(|s| s.content.is_empty()) {
+            return vec![Job::Page(page)];
+        }
+        self.empty_indexes()
+            .map(|part| Job::Part { page, part })
             .collect()
     }
 }

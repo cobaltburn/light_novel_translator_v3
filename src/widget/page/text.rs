@@ -1,9 +1,9 @@
 use crate::{
     page::{ErrorType, Page},
     text::japanese_ranges,
-    widget::page::{DisplayType, section_div},
+    widget::page::{DisplayType, section_body, section_label},
 };
-use gpui_kit::{App, ClickEvent, Context, IntoElement, Window};
+use gpui_kit::{App, ClickEvent, Context, IntoElement, ParentElement as _, Window, div};
 
 /// What clicking a section's label or error card does.
 pub trait PageAction: Sized + 'static {
@@ -20,7 +20,6 @@ pub trait PageAction: Sized + 'static {
 }
 
 /// A click handler that calls [`PageAction::start_section`] for section `part` of page `page`.
-///
 /// This does what `cx.listener` does, but builds the closure itself: the type
 /// `cx.listener` returns keeps `cx` borrowed, and this one doesn't.
 pub fn start_section_listener<T: PageAction>(
@@ -67,7 +66,10 @@ impl Page {
                 Vec::new()
             };
             let on_click = (!running).then(|| start_section_listener(cx, page, i));
-            section_div(&name, i, text, highlights, on_click)
+
+            div()
+                .child(section_label(&name, i, text.len(), on_click))
+                .child(section_body(text, highlights))
         })
     }
 }

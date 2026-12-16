@@ -81,12 +81,18 @@ impl Translation {
         self.server.connected() && self.file_path.is_some()
     }
 
-    pub fn error_jobs(&self) -> Vec<Job> {
+    pub fn error_jobs(&self) -> impl Iterator<Item = Job> {
         self.pages
             .iter()
             .enumerate()
             .flat_map(|(page, p)| p.error_jobs(page))
-            .collect()
+    }
+
+    pub fn empty_jobs(&self) -> impl Iterator<Item = Job> {
+        self.pages
+            .iter()
+            .enumerate()
+            .flat_map(|(page, p)| p.empty_jobs(page))
     }
 }
 
