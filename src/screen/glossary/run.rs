@@ -40,7 +40,7 @@ impl Glossary {
             this.update_in(cx, |this, window, cx| {
                 this.stop();
                 match result {
-                    Ok(true) => this.show_complete(cx),
+                    Ok(true) => this.show_complete(window, cx),
                     Ok(false) => {}
                     Err(error) => error.prompt("Glossary failed", window, cx),
                 }

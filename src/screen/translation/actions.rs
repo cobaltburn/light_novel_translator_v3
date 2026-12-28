@@ -8,7 +8,7 @@ use crate::{
         page::{DisplayType, PageAction, PageSidebarAction},
     },
 };
-use gpui_kit::{Action, AppContext, Context, Window};
+use gpui_kit::{Action, AppContext, Context, ListOffset, Window, px};
 
 #[derive(Clone, PartialEq, Debug, Action)]
 #[action(namespace = translation, no_json)]
@@ -45,6 +45,7 @@ impl Translation {
         cx: &mut Context<Self>,
     ) {
         self.display = action.0;
+        self.list_state.remeasure();
         cx.notify();
     }
 
@@ -67,7 +68,10 @@ impl Translation {
     }
 
     pub fn scroll_to(&mut self, action: &ScrollTo, _: &mut Window, cx: &mut Context<Self>) {
-        self.scroll_handle.scroll_to_top_of_item(action.part);
+        self.list_state.scroll_to(ListOffset {
+            item_ix: action.part,
+            offset_in_item: px(0.0),
+        });
         cx.notify();
     }
 
@@ -127,8 +131,10 @@ impl SidebarAction for Translation {
     }
 
     fn select(&mut self, page: usize, cx: &mut Context<Self>) {
-        self.current_page = page;
-        cx.notify();
+        if page != self.current_page {
+            self.show_page(page);
+            cx.notify();
+        }
     }
 }
 

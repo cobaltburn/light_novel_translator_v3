@@ -46,14 +46,20 @@ impl Server {
                 RadioGroup::horizontal("think-group")
                     .children(THINK_ORDER.iter().copied())
                     .selected_index(think_index)
-                    .on_click(cx.listener(|this, index, _, _| this.set_think(index))),
+                    .on_click(cx.listener(|this, index, _, cx| {
+                        this.set_think(index);
+                        cx.notify();
+                    })),
             ))
             .child(labeled_row(
                 "Excution:",
                 RadioGroup::horizontal("method-group")
                     .children(METHOD_ORDER.iter().copied())
                     .selected_index(method_index)
-                    .on_click(cx.listener(|this, index, _, _| this.set_method(index))),
+                    .on_click(cx.listener(|this, index, _, cx| {
+                        this.set_method(index);
+                        cx.notify();
+                    })),
             ))
             .child(number_row("Context window:", &self.inputs.context_window))
             .child(number_row("Temperature:", &self.inputs.temperature))

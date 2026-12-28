@@ -5,7 +5,7 @@ use std::fmt;
 pub const TEMPERATURE: f64 = 0.8;
 pub const TOP_P: f64 = 0.8;
 pub const REPEAT_PENALTY: f64 = 1.0;
-pub const DEFAULT_CONTEXT_WINDOW: usize = 10;
+pub const DEFAULT_CONTEXT_WINDOW: usize = 5;
 pub const THINK_ORDER: &[Think] = &[Think::None, Think::Low, Think::Medium, Think::High];
 
 /// The sampling settings sent with every request.

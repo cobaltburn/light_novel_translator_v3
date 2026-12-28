@@ -6,7 +6,7 @@ pub enum Job {
         page: usize,
         part: usize,
     },
-    /// Shows the completion dialog. Only queued at the end of a full run.
+    /// Posts the completion notification. Only queued at the end of a full run.
     Finish,
 }
 

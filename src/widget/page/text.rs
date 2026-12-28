@@ -3,7 +3,10 @@ use crate::{
     text::japanese_ranges,
     widget::page::{DisplayType, section_body, section_label},
 };
-use gpui_kit::{App, ClickEvent, Context, IntoElement, ParentElement as _, Window, div};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Context, IntoElement as _, ParentElement as _, Styled as _,
+    Window, div,
+};
 
 /// What clicking a section's label or error card does.
 pub trait PageAction: Sized + 'static {
@@ -35,41 +38,43 @@ pub fn start_section_listener<T: PageAction>(
 }
 
 impl Page {
-    /// Each section of the page at index `page`, as `display` shows it. When the
-    /// translation is shown, sections that failed the Japanese check have their
-    /// Japanese characters highlighted. The section labels can't be clicked while
+    /// Section `part` of the page at index `page`, as `display` shows it. When the
+    /// translation is shown, a section that failed the Japanese check has its
+    /// Japanese characters highlighted. The section label can't be clicked while
     /// `running`, since starting a section cancels the current run.
-    pub fn text<T: PageAction>(
+    pub fn section_text<T: PageAction>(
         &self,
+        part: usize,
         display: DisplayType,
         page: usize,
         running: bool,
         cx: &Context<T>,
-    ) -> impl Iterator<Item = impl IntoElement> {
+    ) -> Option<AnyElement> {
+        let text = display.section_text(self.sections.get(part)?);
         let name = self
             .path
             .file_name()
             .map_or_default(|e| e.to_string_lossy());
 
-        let japanese_error = |part| {
+        let shows_translation = matches!(display, DisplayType::Full | DisplayType::End);
+        let japanese_error = || {
             self.errors
                 .iter()
                 .any(|e| e.index == part && matches!(e.error, ErrorType::Japanese))
         };
+        let highlights = if shows_translation && japanese_error() {
+            japanese_ranges(&text)
+        } else {
+            Vec::new()
+        };
+        let on_click = (!running).then(|| start_section_listener(cx, page, part));
 
-        self.sections.iter().enumerate().map(move |(i, s)| {
-            let text = display.section_text(s);
-            let shows_translation = matches!(display, DisplayType::Full | DisplayType::End);
-            let highlights = if shows_translation && japanese_error(i) {
-                japanese_ranges(&text)
-            } else {
-                Vec::new()
-            };
-            let on_click = (!running).then(|| start_section_listener(cx, page, i));
-
+        Some(
             div()
-                .child(section_label(&name, i, text.len(), on_click))
+                .w_full()
+                .child(section_label(&name, part, text.len(), on_click))
                 .child(section_body(text, highlights))
-        })
+                .into_any_element(),
+        )
     }
 }

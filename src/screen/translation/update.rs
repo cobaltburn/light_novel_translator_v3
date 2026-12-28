@@ -23,6 +23,7 @@ impl Translation {
     ) {
         if let Some(section) = self.section_mut(page, part) {
             section.content.push_str(text);
+            self.remeasure_section(page, part);
             cx.notify();
         }
     }
@@ -30,6 +31,7 @@ impl Translation {
     pub(super) fn clean_section(&mut self, page: usize, part: usize, cx: &mut Context<Self>) {
         if let Some(section) = self.section_mut(page, part) {
             section.clean();
+            self.remeasure_section(page, part);
             cx.notify();
         }
     }

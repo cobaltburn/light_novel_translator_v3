@@ -6,8 +6,8 @@ use crate::{
     },
 };
 use gpui_kit::{
-    Anchor, AnyElement, Context, ExternalPaths, InteractiveElement as _, IntoElement,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
+    Anchor, AnyElement, Context, Empty, ExternalPaths, InteractiveElement as _, IntoElement,
+    ParentElement as _, Styled as _, Window,
     base::{Disableable, StyledExt as _, h_flex},
     component::{
         ActiveTheme,
@@ -16,7 +16,7 @@ use gpui_kit::{
         popover::Popover,
         scroll::ScrollableElement,
     },
-    div, px,
+    div, list, px,
 };
 
 impl Translation {
@@ -128,24 +128,29 @@ impl Translation {
     }
 
     /// The scrolling text of the current page, with its error cards floating over it.
+    /// Only the sections in view are laid out.
     fn current_page_text(&self, cx: &Context<Self>) -> Option<impl IntoElement> {
         let page = self.current_page()?;
         let running = self.is_running();
-        let text = div()
-            .id("text-scroll")
-            .size_full()
-            .paddings(px(5.0))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll_handle)
-            .children(page.text(self.display, self.current_page, running, cx));
+        let text = list(self.list_state.clone(), cx.processor(Self::section_view)).size_full();
         Some(
             div()
                 .relative()
                 .size_full()
+                // Not on the list, whose scrollbar range leaves its padding out.
+                .paddings(px(5.0))
                 .child(text)
-                .vertical_scrollbar(&self.scroll_handle)
+                .vertical_scrollbar(&self.list_state)
                 .children(page.error_cards(self.current_page, running, cx)),
         )
+    }
+
+    /// Section `part` of the current page, as an item of the text's list.
+    fn section_view(&mut self, part: usize, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let running = self.is_running();
+        self.current_page()
+            .and_then(|p| p.section_text(part, self.display, self.current_page, running, cx))
+            .unwrap_or_else(|| Empty.into_any_element())
     }
 
     /// The text box's context menu: how to display the text, and where to scroll.

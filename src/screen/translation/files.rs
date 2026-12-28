@@ -1,7 +1,7 @@
 //! Opening and saving the tab's epub, glossary, translation and recovery file.
 
 use crate::{
-    dialogs::{self, complete, select_epub, select_glossary, select_recovery},
+    dialogs::{self, notify_complete, select_epub, select_glossary, select_recovery},
     epub::get_pages,
     error::TaskExt as _,
     page::{Page, absolute_page_path, check_all_pages, save_translation},
@@ -13,10 +13,10 @@ use std::{collections::HashMap, mem, path::PathBuf};
 
 impl Translation {
     fn set_pages(&mut self, path: impl Into<PathBuf>, pages: Vec<Page>) {
-        self.current_page = 0;
         self.file_path = Some(path.into());
         self.pages = pages;
         self.glossary = None;
+        self.show_page(0);
     }
 
     pub fn select_epub(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -145,6 +145,7 @@ impl Translation {
             .for_each(|p| p.sections.iter_mut().for_each(|s| s.clean()));
 
         check_all_pages(&mut self.pages);
+        self.list_state.remeasure();
     }
 
     /// Writes the pages next to the epub, for `recover` to load after a crash.
@@ -160,9 +161,7 @@ impl Translation {
         .detach_and_prompt_err("Failed to save recovery", window, cx);
     }
 
-    pub(super) fn show_complete(&self, cx: &mut Context<Self>) {
-        let file_name = self.epub_name().unwrap_or_default().into_owned();
-        cx.spawn(async move |_, _| complete(file_name).await)
-            .detach();
+    pub(super) fn show_complete(&self, window: &mut Window, cx: &mut Context<Self>) {
+        notify_complete(&self.epub_name().unwrap_or_default(), window, cx);
     }
 }

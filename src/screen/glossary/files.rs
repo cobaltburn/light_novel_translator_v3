@@ -1,5 +1,5 @@
 use crate::{
-    dialogs::{glossary_complete, save_file, select_epub},
+    dialogs::{notify_glossary_complete, save_file, select_epub},
     epub::get_chapters,
     error::{Error, TaskExt as _},
     page::Chapter,
@@ -55,9 +55,7 @@ impl Glossary {
         .detach_and_prompt_err("Failed to save glossary", window, cx);
     }
 
-    pub(super) fn show_complete(&self, cx: &mut Context<Self>) {
-        let file_name = self.epub_name().unwrap_or_default().into_owned();
-        cx.spawn(async move |_, _| glossary_complete(file_name).await)
-            .detach();
+    pub(super) fn show_complete(&self, window: &mut Window, cx: &mut Context<Self>) {
+        notify_glossary_complete(&self.epub_name().unwrap_or_default(), window, cx);
     }
 }

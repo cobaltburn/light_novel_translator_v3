@@ -1,3 +1,7 @@
+use gpui_kit::{
+    App, Window,
+    component::{WindowExt as _, notification::Notification},
+};
 use rfd::FileHandle;
 use std::path::{Path, PathBuf};
 
@@ -58,27 +62,23 @@ pub async fn select_translated_folder(directory: Option<PathBuf>) -> Option<File
     dialog.pick_folder().await
 }
 
-pub async fn complete(file_name: impl AsRef<str>) {
-    completed("Translation Complete", file_name.as_ref()).await;
+pub fn notify_complete(file_name: &str, window: &mut Window, cx: &mut App) {
+    notify("Translation Complete", file_name, window, cx);
 }
 
-pub async fn glossary_complete(file_name: impl AsRef<str>) {
-    completed("Glossary Complete", file_name.as_ref()).await;
+pub fn notify_glossary_complete(file_name: &str, window: &mut Window, cx: &mut App) {
+    notify("Glossary Complete", file_name, window, cx);
 }
 
-/// Tells the user a run over `file_name` finished.
-async fn completed(title: &str, file_name: &str) {
+/// Posts a system notification that a run over `file_name` finished.
+fn notify(title: &'static str, file_name: &str, window: &mut Window, cx: &mut App) {
     let file_name = Path::new(file_name)
         .file_prefix()
         .unwrap_or_default()
         .to_string_lossy();
 
-    rfd::AsyncMessageDialog::new()
-        .set_title(title)
-        .set_description(file_name)
-        .set_buttons(rfd::MessageButtons::Ok)
-        .show()
-        .await;
+    let notification = Notification::new().title(title).message(file_name).system();
+    window.push_notification(notification, cx);
 }
 
 pub async fn error_dialog(title: &str, description: String) {

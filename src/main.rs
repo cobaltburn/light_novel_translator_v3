@@ -1,5 +1,7 @@
 use crate::{app::Translator, error::Result};
-use gpui_kit::{AppContext, WindowOptions, application, assets::Assets, init, open_window};
+use gpui_kit::{
+    AppContext, TaskExt, WindowOptions, application, assets::Assets, init, open_window,
+};
 use std::fs::File;
 use std::sync::Mutex;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt as _, util::SubscriberInitExt as _};
@@ -34,13 +36,14 @@ fn main() -> Result<()> {
         .init();
 
     application().with_assets(Assets).run(|cx| {
+        cx.set_app_identity("light_novel_translator", "Light Novel Translator");
         init(cx);
         theme::init_themes(cx);
 
         open_window(WindowOptions::default(), cx, |window, cx| {
             cx.new(|cx| Translator::new(window, cx))
         })
-        .expect("Failed to open window");
+        .detach_and_log_err(cx);
     });
     Ok(())
 }

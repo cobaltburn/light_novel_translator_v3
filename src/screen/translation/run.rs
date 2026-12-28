@@ -73,6 +73,9 @@ impl Translation {
         )?;
         self.history = run.history.clone().map(|history| (page, history));
         self.pages[page].clear();
+        if page == self.current_page {
+            self.list_state.remeasure();
+        }
         self.mark_active(page, &run);
         cx.notify();
         Ok(run)
@@ -96,6 +99,7 @@ impl Translation {
         let current = &mut self.pages[page];
         current.sections[part].content.clear();
         current.errors.retain(|e| !e.depends_on(part));
+        self.remeasure_section(page, part);
         self.mark_active(page, &run);
         cx.notify();
         Ok(run)
@@ -122,7 +126,7 @@ async fn run_jobs(this: &WeakEntity<Translation>, cx: &mut AsyncWindowContext) -
     while let Some(job) = this.update(cx, |this, _| this.pending.pop_front())? {
         let (page, run) = match job {
             Job::Finish => {
-                this.update(cx, |this, cx| this.show_complete(cx))?;
+                this.update_in(cx, |this, window, cx| this.show_complete(window, cx))?;
                 continue;
             }
             Job::Page(page) => (

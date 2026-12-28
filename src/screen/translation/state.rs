@@ -5,8 +5,11 @@ use crate::{
     server::Server,
     widget::page::DisplayType,
 };
-use gpui_kit::{App, Context, FocusHandle, Focusable, ScrollHandle, Window};
+use gpui_kit::{App, Context, FocusHandle, Focusable, ListAlignment, ListState, Window, px};
 use std::{borrow::Cow, collections::VecDeque, path::PathBuf};
+
+/// How far past the visible text its sections are laid out.
+const TEXT_OVERDRAW: f32 = 400.0;
 
 #[derive(Debug)]
 pub struct Translation {
@@ -19,7 +22,9 @@ pub struct Translation {
     pub display: DisplayType,
     pub pending: VecDeque<Job>,
     pub history: Option<(usize, SharedHistory)>,
-    pub scroll_handle: ScrollHandle,
+    /// The scroll position and section heights of the current page's text. A
+    /// section whose text changes has to be remeasured.
+    pub list_state: ListState,
 }
 
 impl Translation {
@@ -38,12 +43,27 @@ impl Translation {
             pending: VecDeque::new(),
             display: DisplayType::default(),
             history: None,
-            scroll_handle: ScrollHandle::new(),
+            list_state: ListState::new(0, ListAlignment::Top, px(TEXT_OVERDRAW)).measure_all(),
         }
     }
 
     pub fn current_page(&self) -> Option<&Page> {
         self.pages(self.current_page)
+    }
+
+    /// Shows page `page` from its top.
+    pub fn show_page(&mut self, page: usize) {
+        self.current_page = page;
+        let sections = self.current_page().map_or_default(|p| p.sections.len());
+        self.list_state.reset(sections);
+    }
+
+    /// Remeasures section `part` of page `page` after its text changed, if that
+    /// page is shown.
+    pub fn remeasure_section(&self, page: usize, part: usize) {
+        if page == self.current_page {
+            self.list_state.remeasure_items(part..part + 1);
+        }
     }
 
     pub fn pages(&self, index: usize) -> Option<&Page> {
