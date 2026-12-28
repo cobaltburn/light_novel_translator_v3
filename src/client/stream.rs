@@ -11,6 +11,7 @@ use rig::{
 
 pub enum Reply {
     Text(String),
+    Reasoning(String),
     Truncated,
 }
 
@@ -28,6 +29,10 @@ fn reply(item: std::result::Result<MultiTurnStreamItem, PromptError>) -> Option<
             text,
             ..
         }))) if !text.is_empty() => Some(Ok(Reply::Text(text))),
+        Ok(MultiTurnStreamItem::StreamAssistantItem(Item::Event(StreamEvent::Reasoning {
+            text,
+            ..
+        }))) if !text.is_empty() => Some(Ok(Reply::Reasoning(text))),
         Ok(MultiTurnStreamItem::CompletionCall(call)) if is_truncated(&call) => {
             Some(Ok(Reply::Truncated))
         }
@@ -54,13 +59,29 @@ pub fn is_response_report(error: &Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rig::completion::Usage;
+    use rig::{completion::Usage, streaming::Part};
     use serde_json::Value;
 
     fn finished(reason: Option<FinishReason>) -> CompletionCall {
         let mut call = CompletionCall::new(0, Usage::default(), Value::Null);
         call.finish_reason = reason;
         call
+    }
+
+    fn reasoning(text: &str) -> Option<Result<Reply>> {
+        let event = StreamEvent::Reasoning {
+            part: Part::new(0),
+            text: text.into(),
+        };
+        reply(Ok(MultiTurnStreamItem::StreamAssistantItem(Item::Event(
+            event,
+        ))))
+    }
+
+    #[test]
+    fn reasoning_is_passed_on_unless_empty() {
+        assert!(matches!(reasoning("hmm"), Some(Ok(Reply::Reasoning(text))) if text == "hmm"));
+        assert!(reasoning("").is_none());
     }
 
     #[test]

@@ -243,4 +243,15 @@ mod test {
         let large = page(vec![section(&japanese, &content)]);
         assert_eq!(large.check_size().len(), 1);
     }
+
+    #[test]
+    fn a_runaway_section_fails_the_size_check() {
+        for characters in [1, 100, 900, 2700] {
+            let mut runaway = section(&"あ".repeat(characters), "");
+            while !runaway.is_runaway() {
+                runaway.content.push('a');
+            }
+            assert_eq!(page(vec![runaway]).check_size().len(), 1);
+        }
+    }
 }

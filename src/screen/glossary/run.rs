@@ -140,6 +140,7 @@ async fn stream_chapter(
             Reply::Text(text) => {
                 this.update(cx, |this, cx| this.append_content(chapter, &text, cx))?
             }
+            Reply::Reasoning(_) => {}
             Reply::Truncated => return Err(Error::Error(GLOSSARY_CUT_OFF)),
         }
     }

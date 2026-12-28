@@ -28,6 +28,14 @@ impl Translation {
         }
     }
 
+    /// Whether a section's translation has grown so long that it should be cut off.
+    pub(super) fn is_runaway(&self, page: usize, part: usize) -> bool {
+        self.pages
+            .get(page)
+            .and_then(|page| page.sections.get(part))
+            .is_some_and(Section::is_runaway)
+    }
+
     pub(super) fn clean_section(&mut self, page: usize, part: usize, cx: &mut Context<Self>) {
         if let Some(section) = self.section_mut(page, part) {
             section.clean();
