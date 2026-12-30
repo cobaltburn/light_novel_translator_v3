@@ -1,8 +1,8 @@
 use crate::{
-    screen::{ScrollTo, SetDisplay, Translate, Translation},
+    screen::{ClearSection, ScrollTo, SetDisplay, Translate, Translation},
     widget::{
-        LabelButton, PrimaryBorder as _, action_menu, entry_sidebar, numbered_items,
-        page::DisplayType, primary_button,
+        LabelButton, PrimaryBorder as _, action_menu, entry_sidebar, numbered_bool_items,
+        numbered_items, page::DisplayType, primary_button,
     },
 };
 use gpui_kit::{
@@ -137,7 +137,6 @@ impl Translation {
             div()
                 .relative()
                 .size_full()
-                // Not on the list, whose scrollbar range leaves its padding out.
                 .paddings(px(5.0))
                 .child(text)
                 .vertical_scrollbar(&self.list_state)
@@ -153,23 +152,43 @@ impl Translation {
             .unwrap_or_else(|| Empty.into_any_element())
     }
 
-    /// The text box's context menu: how to display the text, and where to scroll.
+    /// The text box's context menu: display and scrolling commands, plus a
+    /// submenu for clearing individual translations.
     fn text_menu(
         &self,
     ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
         let focus_handle = self.focus_handle.clone();
         let display = self.display;
-        let sections = self.current_page().map_or_default(|p| p.sections.len());
-        move |menu, _, _| {
+        let running = self.is_running();
+        let page = self.current_page;
+        let empty: Vec<_> = self
+            .current_page()
+            .map_or_default(|p| p.sections.iter().map(|s| s.content.is_empty()).collect());
+        move |menu, window, cx| {
             let menu = DisplayType::ALL.into_iter().fold(
                 action_menu(menu, focus_handle.clone()).separator(),
                 |menu, item| {
                     menu.menu_with_check(item.label(), display == item, Box::new(SetDisplay(item)))
                 },
             );
-            numbered_items(menu.separator(), sections, "section", false, |part| {
-                Box::new(ScrollTo { part })
-            })
+            let count = empty.len();
+            let menu = menu
+                .separator()
+                .submenu("jump section", window, cx, move |menu, _, _| {
+                    numbered_items(menu.separator(), count, "section", false, |part| {
+                        Box::new(ScrollTo { part })
+                    })
+                });
+            if empty.is_empty() {
+                return menu;
+            }
+            let empty = empty.clone();
+            menu.separator()
+                .submenu("clear section", window, cx, move |menu, _, _| {
+                    numbered_bool_items(menu, empty.clone(), "section", running, |part| {
+                        Box::new(ClearSection { page, part })
+                    })
+                })
         }
     }
 }

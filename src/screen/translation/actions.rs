@@ -28,6 +28,13 @@ pub struct ScrollTo {
 
 #[derive(Clone, PartialEq, Debug, Action)]
 #[action(namespace = translation, no_json)]
+pub struct ClearSection {
+    pub page: usize,
+    pub part: usize,
+}
+
+#[derive(Clone, PartialEq, Debug, Action)]
+#[action(namespace = translation, no_json)]
 pub enum Translate {
     All(usize),
     Page(usize),
@@ -73,6 +80,15 @@ impl Translation {
             offset_in_item: px(0.0),
         });
         cx.notify();
+    }
+
+    pub fn clear_section(
+        &mut self,
+        action: &ClearSection,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.clear_part(action.page, action.part, window, cx);
     }
 
     pub fn translate_action(

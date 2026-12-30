@@ -24,3 +24,18 @@ pub fn numbered_items(
         menu.menu_with_disabled(format!("{label} {}", i + 1), action(i), disabled)
     })
 }
+
+pub fn numbered_bool_items(
+    menu: PopupMenu,
+    empty_iter: impl IntoIterator<Item = bool>,
+    label: &str,
+    disabled: bool,
+    action: impl Fn(usize) -> Box<dyn Action>,
+) -> PopupMenu {
+    empty_iter
+        .into_iter()
+        .enumerate()
+        .fold(menu, |menu, (i, empty)| {
+            menu.menu_with_disabled(format!("{label} {}", i + 1), action(i), disabled || empty)
+        })
+}

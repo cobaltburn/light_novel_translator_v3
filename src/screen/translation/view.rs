@@ -13,6 +13,7 @@ impl Render for Translation {
             .my_auto()
             .track_focus(&self.focus_handle)
             .on_action(cx.listener(Self::save_page))
+            .on_action(cx.listener(Self::clear_section))
             .on_action(cx.listener(Self::scroll_to))
             .on_action(cx.listener(Self::set_display_action))
             .on_action(cx.listener(Self::translate_action))
