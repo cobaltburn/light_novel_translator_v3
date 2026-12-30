@@ -89,6 +89,9 @@ async fn translate_part(
                         "Page {page} part {} was stuck reasoning and was stopped",
                         part + 1
                     );
+                    this.update(cx, |this, cx| {
+                        this.reasoning_error(page, part, cx);
+                    })?;
                     break;
                 }
             }

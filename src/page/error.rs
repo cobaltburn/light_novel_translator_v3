@@ -61,6 +61,13 @@ impl PageError {
         }
     }
 
+    pub fn reasoning(index: usize) -> Self {
+        PageError {
+            index,
+            error: ErrorType::Reasoning,
+        }
+    }
+
     /// Whether the check that found this error read section `part`'s
     /// translation, so that translating `part` again can change it. The Copy
     /// check compares a section with every section before it; the others
@@ -80,6 +87,7 @@ pub enum ErrorType {
     Header,
     Link,
     End,
+    Reasoning,
 }
 
 #[cfg(test)]

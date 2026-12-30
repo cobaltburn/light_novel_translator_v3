@@ -2,7 +2,7 @@ mod copy;
 mod frequency;
 
 use crate::{
-    page::{Activity, Page, PageError, Section, TOC_PAGE_PREFIX},
+    page::{Activity, ErrorType, Page, PageError, Section, TOC_PAGE_PREFIX},
     text::{contains_japanese, image_marker_indices},
 };
 use copy::LineSets;
@@ -24,6 +24,7 @@ impl Page {
 
     fn check_page(&mut self, prior: &[(&Section, &LineSets)], heads: &[LineSets]) {
         self.errors = [
+            self.reasoning_errors(),
             self.check_size(),
             self.check_japanese(),
             self.check_frequency(),
@@ -129,6 +130,14 @@ impl Page {
             })
             .collect()
     }
+
+    fn reasoning_errors(&self) -> Vec<PageError> {
+        self.errors
+            .iter()
+            .filter(|&e| matches!(e.error, ErrorType::Reasoning))
+            .cloned()
+            .collect()
+    }
 }
 
 pub fn check_page_at(pages: &mut [Page], index: usize) {
@@ -188,7 +197,7 @@ fn link_tag_count(text: &str) -> usize {
 #[cfg(test)]
 mod test {
     use super::check_page_at;
-    use crate::page::{ErrorType, Page, Section};
+    use crate::page::{Activity, ErrorType, Page, PageError, Section};
 
     pub(super) fn section(japanese: &str, content: &str) -> Section {
         Section {
@@ -228,6 +237,18 @@ mod test {
             "The man who appeared from behind the counter looked down at me.".into();
         check_page_at(&mut pages, 0);
         assert!(!has_copy(&pages[1]));
+    }
+
+    #[test]
+    fn rechecking_preserves_reasoning_errors() {
+        let mut pages = vec![page(vec![section("第一章", "")])];
+        pages[0].errors.push(PageError::reasoning(0));
+
+        check_page_at(&mut pages, 0);
+
+        assert_eq!(pages[0].errors.len(), 1);
+        assert!(matches!(pages[0].errors[0].error, ErrorType::Reasoning));
+        assert!(matches!(pages[0].activity, Activity::Error(1)));
     }
 
     #[test]

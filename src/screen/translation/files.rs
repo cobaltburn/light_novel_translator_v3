@@ -112,13 +112,14 @@ impl Translation {
         self.pages
             .iter_mut()
             .for_each(|p| p.sections.iter_mut().for_each(|s| s.clean()));
+        self.pages.iter_mut().for_each(|p| p.errors.clear());
 
         check_all_pages(&mut self.pages);
         self.list_state.remeasure();
     }
 
     /// Writes the pages next to the epub, for `recover` to load after a crash.
-    pub(super) fn backup(&self, window: &Window, cx: &mut Context<Self>) {
+    pub fn backup(&self, window: &Window, cx: &mut Context<Self>) {
         let Some(path) = self.file_path.as_ref().map(|p| p.with_extension("json")) else {
             return;
         };
@@ -130,7 +131,7 @@ impl Translation {
         .detach_and_prompt_err("Failed to save recovery", window, cx);
     }
 
-    pub(super) fn show_complete(&self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn show_complete(&self, window: &mut Window, cx: &mut Context<Self>) {
         notify_complete(&self.epub_name().unwrap_or_default(), window, cx);
     }
 }

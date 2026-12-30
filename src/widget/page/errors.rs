@@ -83,5 +83,6 @@ fn error_label(error: &PageError) -> String {
         ErrorType::Header => format!("Header Tag error: {:2}", position),
         ErrorType::Link => format!("Link Tag error: {:2}", position),
         ErrorType::End => format!("End Punctuation error: {:2}", position),
+        ErrorType::Reasoning => format!("Reasoning Limit error: {:2}", position),
     }
 }
