@@ -8,8 +8,14 @@ use crate::{
     screen::Translation,
 };
 use gpui_kit::{AppContext as _, ClickEvent, Context, ExternalPaths, Window};
+use rfd::FileHandle;
 use smol::fs;
-use std::{collections::HashMap, mem, path::PathBuf};
+use std::{
+    collections::HashMap,
+    future::{Future, ready},
+    mem,
+    path::PathBuf,
+};
 
 impl Translation {
     fn set_pages(&mut self, path: impl Into<PathBuf>, pages: Vec<Page>) {
@@ -23,50 +29,28 @@ impl Translation {
         if self.is_running() {
             return;
         }
-        cx.spawn(async move |this, cx| {
-            if let Some(handle) = select_epub().await {
-                let buffer = handle.read().await;
-                let pages = cx.background_spawn(async { get_pages(buffer) }).await?;
-
-                this.update(cx, |this, cx| {
-                    if !this.is_running() {
-                        this.set_pages(handle.path(), pages);
-                        cx.notify();
-                    }
-                })?;
-            }
-            Ok(())
-        })
-        .detach_and_prompt_err("Failed to open epub", window, cx);
+        load_epub(select_epub(), window, cx);
     }
 
-    pub fn on_drop_epub(
+    pub fn on_drop_file(
         &mut self,
         paths: &ExternalPaths,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.is_running() || paths.paths().len() != 1 {
+        let [path] = paths.paths() else {
+            return;
+        };
+        if self.is_running() || !path.is_file() {
             return;
         }
-        if let Some(path) = paths.paths().first().cloned()
-            && path.is_file()
-            && path.extension().is_some_and(|p| p == "epub")
-        {
-            cx.spawn(async move |this, cx| {
-                let buffer = fs::read(&path).await?;
-                let pages = cx.background_spawn(async { get_pages(buffer) }).await?;
-
-                this.update(cx, |this, cx| {
-                    if !this.is_running() {
-                        this.set_pages(path, pages);
-                        cx.notify();
-                    }
-                })?;
-                Ok(())
-            })
-            .detach_and_prompt_err("Failed to open epub", window, cx);
-        };
+        match path.extension().and_then(|p| p.to_str()) {
+            Some("epub") => load_epub(ready(Some(path.clone().into())), window, cx),
+            Some("json") if !self.pages.is_empty() => {
+                load_recovery(ready(Some(path.clone().into())), window, cx);
+            }
+            _ => (),
+        }
     }
 
     pub fn select_glossary(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -108,22 +92,7 @@ impl Translation {
         if self.is_running() {
             return;
         }
-        cx.spawn(async move |this, cx| {
-            let handle = select_recovery().await;
-            if let Some(handle) = handle {
-                let json = handle.read().await;
-                let pages: Vec<Page> = serde_json::from_slice(&json)?;
-                this.update(cx, |this, cx| {
-                    if this.is_running() {
-                        return;
-                    }
-                    this.recover_pages(pages);
-                    cx.notify();
-                })?;
-            }
-            Ok(())
-        })
-        .detach_and_prompt_err("Failed to load recovery", window, cx);
+        load_recovery(select_recovery(), window, cx);
     }
 
     pub fn recover_pages(&mut self, pages: Vec<Page>) {
@@ -164,4 +133,49 @@ impl Translation {
     pub(super) fn show_complete(&self, window: &mut Window, cx: &mut Context<Self>) {
         notify_complete(&self.epub_name().unwrap_or_default(), window, cx);
     }
+}
+
+fn load_epub(
+    file: impl Future<Output = Option<FileHandle>> + 'static,
+    window: &Window,
+    cx: &mut Context<Translation>,
+) {
+    cx.spawn(async move |this, cx| {
+        if let Some(handle) = file.await {
+            let path = handle.path().to_path_buf();
+            let buffer = fs::read(&path).await?;
+            let pages = cx.background_spawn(async { get_pages(buffer) }).await?;
+
+            this.update(cx, |this, cx| {
+                if !this.is_running() {
+                    this.set_pages(path, pages);
+                    cx.notify();
+                }
+            })?;
+        }
+        Ok(())
+    })
+    .detach_and_prompt_err("Failed to open epub", window, cx);
+}
+
+fn load_recovery(
+    file: impl Future<Output = Option<FileHandle>> + 'static,
+    window: &Window,
+    cx: &mut Context<Translation>,
+) {
+    cx.spawn(async move |this, cx| {
+        if let Some(handle) = file.await {
+            let json = fs::read(handle.path()).await?;
+            let pages: Vec<Page> = serde_json::from_slice(&json)?;
+            this.update(cx, |this, cx| {
+                if this.is_running() {
+                    return;
+                }
+                this.recover_pages(pages);
+                cx.notify();
+            })?;
+        }
+        Ok(())
+    })
+    .detach_and_prompt_err("Failed to load recovery", window, cx);
 }

@@ -122,7 +122,7 @@ impl Translation {
                 let theme = cx.theme();
                 style.border_color(theme.accent).bg(theme.drop_target)
             })
-            .on_drop(cx.listener(Self::on_drop_epub))
+            .on_drop(cx.listener(Self::on_drop_file))
             .children(self.current_page_text(cx))
             .context_menu(self.text_menu())
     }
